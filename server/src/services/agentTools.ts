@@ -73,20 +73,24 @@ export function parseAccommodationQuery(query: string): ParsedAssistantIntent {
 
   const city =
     KNOWN_CITIES.find((c) => lower.includes(c.toLowerCase())) ||
-    (lower.includes('bangalore') ? 'Bengaluru' : null);
+    (lower.includes('bangalore') || /\bblr\b/.test(lower) ? 'Bengaluru' : null) ||
+    (/\bhyd\b/.test(lower) ? 'Hyderabad' : null);
 
   const locality = KNOWN_LOCALITIES.find((loc) => lower.includes(loc.toLowerCase())) || null;
 
   let budgetPerPerson: number | null = null;
-  const rupeeMatch = query.match(/(?:₹|rs\.?|inr|budget(?:\s+is)?)\s*([0-9][0-9,]{2,6})/i);
+  const rupeeMatch = query.match(/(?:₹|rs\.?|inr|budget(?:\s+is)?|around|under|max)\s*([0-9][0-9,]{2,6})/i);
   const kMatch = query.match(/(\d+(?:\.\d+)?)\s*k\b/i);
-  const bareNumMatch = query.match(/\b([5-9]\d{3}|[1-4]\d{4})\b/);
+  const numericCandidates = Array.from(query.matchAll(/\b([0-9][0-9,]{3,6})\b/g))
+    .map((m) => Number(m[1].replace(/,/g, '')))
+    .filter((n) => Number.isFinite(n) && n >= 3000 && n <= 200000 && (n < 2020 || n > 2035));
+
   if (rupeeMatch) {
     budgetPerPerson = Number(rupeeMatch[1].replace(/,/g, ''));
   } else if (kMatch) {
     budgetPerPerson = Math.round(Number(kMatch[1]) * 1000);
-  } else if (bareNumMatch && (lower.includes('budget') || lower.includes('month') || lower.includes('rent'))) {
-    budgetPerPerson = Number(bareNumMatch[1]);
+  } else if (numericCandidates.length > 0) {
+    budgetPerPerson = numericCandidates[0];
   }
 
   let roommatesNeeded: number | null = null;

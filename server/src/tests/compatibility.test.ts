@@ -136,4 +136,11 @@ test('parseAccommodationQuery extracts city, locality, budget, roommates and chr
   assert.equal(parsed.chronotype, 'early_bird');
   assert.equal(parsed.prefersQuiet, true);
   assert.equal(parsed.prefersClean, true);
+
+  const shortReply = parseAccommodationQuery('Bengaluru,and 10000');
+  assert.equal(shortReply.city, 'Bengaluru');
+  assert.equal(shortReply.budgetPerPerson, 10000);
+
+  const commaReply = parseAccommodationQuery('12,500');
+  assert.equal(commaReply.budgetPerPerson, 12500);
 });
