@@ -68,36 +68,33 @@ export function SecurityPage() {
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Security, Privacy &amp; Trust Center</h1>
+          <h1 className="page-title">Security &amp; Privacy</h1>
           <p className="page-desc">
-            Transparent security controls, password rotation, audit history, personal data export,
-            and permanent account erasure.
+            Update your password, view recent account activity, download your data, or delete your
+            account.
           </p>
         </div>
       </div>
 
       <div className="card stack">
-        <strong style={{ fontSize: 14 }}>Implemented Security Controls</strong>
+        <strong style={{ fontSize: 14 }}>How Your Account Stays Safe</strong>
         <div className="grid-3" style={{ fontSize: 13 }}>
           <div className="card-subtle">
-            <strong>Authentication &amp; Sessions</strong>
+            <strong>Protected Sign-In</strong>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Per-user salted <code className="mono">scrypt</code> password hashing, HMAC-SHA256
-              signed <code className="mono">HttpOnly</code> cookies, and session version revocation.
+              Passwords are encrypted, and duplicate names or email tricks are blocked.
             </p>
           </div>
           <div className="card-subtle">
-            <strong>API &amp; Browser Hardening</strong>
+            <strong>Attack Protection</strong>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Helmet CSP &amp; <code className="mono">X-Frame-Options: DENY</code>, origin + header
-              CSRF protection, tiered rate limiting, and Zod schema validation.
+              Repeated wrong passwords lock automatically, and personal bills stay private.
             </p>
           </div>
           <div className="card-subtle">
-            <strong>Consent &amp; Anti-Harassment</strong>
+            <strong>Mutual Consent Only</strong>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Private messaging blocked until mutual match acceptance; unverified complaints are
-              never publicly shown or auto-penalized.
+              Nobody can message you until both people accept the match.
             </p>
           </div>
         </div>
@@ -106,8 +103,8 @@ export function SecurityPage() {
       {!user ? (
         <div className="card stack">
           <p className="muted" style={{ margin: 0 }}>
-            Sign in to rotate your password, inspect your security audit log, export your data, or
-            delete your account.
+            Sign in to change your password, see account activity, download your data, or delete
+            your account.
           </p>
           <div>
             <Link to="/auth" className="btn btn-primary">
@@ -137,7 +134,7 @@ export function SecurityPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="new-pw">
-                    New Password (min 8 chars, 1 uppercase, 1 number)
+                    New Password (min 8 chars, upper, lower, number &amp; special char)
                   </label>
                   <input
                     id="new-pw"
@@ -148,20 +145,19 @@ export function SecurityPage() {
                   />
                 </div>
                 <button type="submit" className="btn btn-primary">
-                  Update Password &amp; Rotate Sessions
+                  Update Password
                 </button>
               </form>
             </div>
 
             <div className="card stack">
-              <h2 style={{ fontSize: 16, margin: 0 }}>Data Portability &amp; Erasure</h2>
+              <h2 style={{ fontSize: 16, margin: 0 }}>Your Data</h2>
               <p className="muted" style={{ margin: 0 }}>
-                Download a complete JSON copy of your profile and lifestyle settings, or permanently
-                erase your account from our database.
+                Download a copy of your profile and preferences, or permanently delete your account.
               </p>
               <div className="row">
                 <button type="button" className="btn" onClick={() => void handleExport()}>
-                  <Download size={14} /> Export Personal Data (JSON)
+                  <Download size={14} /> Download My Data
                 </button>
                 <button
                   type="button"
@@ -175,7 +171,7 @@ export function SecurityPage() {
           </div>
 
           <div className="card table-wrap">
-            <h2 style={{ fontSize: 16, marginBottom: 10 }}>Recent Security Audit Log</h2>
+            <h2 style={{ fontSize: 16, marginBottom: 10 }}>Recent Account Activity</h2>
             <table>
               <thead>
                 <tr>

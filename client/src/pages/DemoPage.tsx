@@ -18,69 +18,69 @@ interface JourneyStage {
 const JOURNEY_STAGES: JourneyStage[] = [
   {
     id: 1,
-    title: '1. Lifestyle Profile & Privacy Consent',
-    short: 'Profile & Consent',
+    title: '1. Your Profile & Privacy',
+    short: 'Profile & Privacy',
     userAction:
-      'You set your sleep schedule, cleanliness expectations, guest boundaries, diet, budget, and factor importance weights—and choose who can see your profile.',
+      'Set your sleep time, cleanliness, food habits, budget, and who can see your profile.',
     systemBehavior:
-      'Stores preferences only with explicit consent; enforces visibility rules (Public, Verified Only, or Matches Only) and logs privacy changes.',
+      'Saves your choices only with your permission and hides private details until you choose to share.',
     route: '/profile',
-    routeLabel: 'Open Lifestyle Profiler'
+    routeLabel: 'Edit My Profile'
   },
   {
     id: 2,
-    title: '2. AI Assistant & Roommate Discovery',
+    title: '2. Find Compatible Roommates',
     short: 'Discover Matches',
     userAction:
-      'You type your relocation needs in plain language (e.g., Whitefield Bengaluru, ₹12,000, morning person, 2 roommates) or filter profiles directly.',
+      'Ask the AI Assistant in plain words or filter roommates by city, budget, and routine.',
     systemBehavior:
-      'Computes weighted 7-factor compatibility scores with explainable strengths, differences, and dealbreaker alerts.',
+      'Scores compatibility across 7 daily habits and explains what matches and where you differ.',
     route: '/assistant',
     routeLabel: 'Try AI Assistant'
   },
   {
     id: 3,
-    title: '3. Mutual Match & Live Notification',
-    short: 'Match Notification',
+    title: '3. Match & Live Notifications',
+    short: 'Match Alerts',
     userAction:
-      'You click "Express Interest" on a compatible roommate. The recipient gets an instant notification in their Bell inbox and chooses Accept or Decline.',
+      'Click "Express Interest" on someone you like. They receive an alert in the bell and can accept or decline.',
     systemBehavior:
-      'Creates a persistent notification for the recipient; private chat remains locked (403) until both sides accept.',
+      'Private chat stays locked until both people accept the match.',
     route: '/discover',
-    routeLabel: 'Open Roommate Matching'
+    routeLabel: 'Browse Roommates'
   },
   {
     id: 4,
-    title: '4. Group Graph & Property Virtual Tour',
-    short: 'Group & Property',
+    title: '4. Group Check & Room Tours',
+    short: 'Group & Rooms',
     userAction:
-      'You assemble a 3–4 person group, inspect pairwise compatibility edges, explore locality commute maps, and pan through 360° room views & floor plans.',
+      'Check how 3 or 4 roommates fit together, check commute times, and view 360° room layouts.',
     systemBehavior:
-      'Flags the weakest pair in the group graph (so conflicts are not hidden by averages) and recommends best-fit vacant-spot candidates.',
+      'Flags any pair that might clash and suggests great-fit replacements for empty rooms.',
     route: '/groups',
-    routeLabel: 'Open Group Graph'
+    routeLabel: 'Check Group Fit'
   },
   {
     id: 5,
-    title: '5. Shared Expenses & Chore Rotation',
+    title: '5. Split Bills & Rotate Chores',
     short: 'Shared Living',
     userAction:
-      'After moving in, roommates log rent, electricity, Wi-Fi, and groceries, check simplified settlements, and rotate weekly cleaning responsibilities.',
+      'Log shared rent, power, Wi-Fi, and groceries, settle balances, and rotate weekly chores.',
     systemBehavior:
-      'Computes minimum-transfer debt settlements across roommates and rotates tasks fairly on click.',
+      'Calculates who owes whom automatically and rotates household tasks fairly.',
     route: '/living/expenses',
-    routeLabel: 'Open Shared Expenses'
+    routeLabel: 'Open Expenses'
   },
   {
     id: 6,
-    title: '6. Verified Reviews & Security Controls',
-    short: 'Trust & Security',
+    title: '6. Honest Reviews & Data Control',
+    short: 'Reviews & Safety',
     userAction:
-      'At the end of a stay, verified former roommates submit 8-category behavioural ratings, respond or appeal if needed, and manage or delete their data anytime.',
+      'Leave living reviews for past roommates, reply or appeal if unfair, and manage or delete your account anytime.',
     systemBehavior:
-      'Restricts reviews to verified roommates, keeps unverified disturbance reports private for moderation, and supports full account erasure.',
+      'Allows reviews only from verified past stays and keeps private complaints out of public view.',
     route: '/reviews',
-    routeLabel: 'Open Verified Reviews'
+    routeLabel: 'View Reviews'
   }
 ];
 
@@ -405,8 +405,8 @@ export function DemoPage() {
               2. Live Two-User Matching, Notification &amp; Chat Mechanism
             </h2>
             <p className="muted" style={{ margin: '2px 0 0' }}>
-              Because sessions use secure <code className="mono">HttpOnly</code> cookies, normal
-              tabs in the same browser share one login. Choose either demo method below:
+              Normal tabs in the same browser share one login. Choose either way below to test two
+              users together:
             </p>
           </div>
           {aaravRohanMatch && (

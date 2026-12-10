@@ -9,50 +9,50 @@ export function HomePage() {
     {
       to: '/discover',
       icon: <Users size={18} />,
-      title: 'Roommate Discovery & Mutual Matching',
-      desc: 'Explore lifestyle-aligned roommates with explainable compatibility breakdowns and mutual-consent messaging.'
+      title: 'Roommate Matching',
+      desc: 'Find roommates who match your sleep, cleanliness, and budget preferences.'
     },
     {
       to: '/properties',
       icon: <Building2 size={18} />,
-      title: 'Location Intelligence & Virtual Tours',
-      desc: 'Compare PGs, hostels, shared apartments, and co-living spaces with commute metrics and 360° floor plans.'
+      title: 'Properties & Virtual Tours',
+      desc: 'Explore PGs, hostels, and flats with commute times and room floor plans.'
     },
     {
       to: '/groups',
       icon: <Network size={18} />,
-      title: 'Multi-Person Group Compatibility',
-      desc: 'Graph-based pairwise scoring for 3–4+ person homes that detects weak edges and recommends replacements.'
+      title: 'Group Compatibility',
+      desc: 'Check how well 3 or 4 roommates get along before renting together.'
     },
     {
       to: '/assistant',
       icon: <Sparkles size={18} />,
-      title: 'AI Accommodation Assistant',
-      desc: 'Describe your city, commute, budget, and habits in plain language to receive ranked home + roommate plans.'
+      title: 'AI Assistant',
+      desc: 'Describe what you need in plain words to get matched rooms and roommates.'
     },
     {
       to: '/living/expenses',
       icon: <Wallet size={18} />,
-      title: 'Shared Expense Management',
-      desc: 'Split rent, utilities, and groceries equally or custom, track balances, and simplify settlements.'
+      title: 'Shared Expenses',
+      desc: 'Split rent, bills, and groceries and see who owes whom at a glance.'
     },
     {
       to: '/living/chores',
       icon: <CheckSquare size={18} />,
-      title: 'Household Responsibilities',
-      desc: 'Fair daily and weekly task schedules with one-click rotation and roommate swap support.'
+      title: 'Household Chores',
+      desc: 'Share daily and weekly tasks fairly with automatic schedule rotation.'
     },
     {
       to: '/reviews',
       icon: <ShieldCheck size={18} />,
-      title: 'Verified Roommate Reviews',
-      desc: 'Structured 8-category stay reviews with rebuttal responses, appeals, and private moderated reporting.'
+      title: 'Verified Reviews',
+      desc: 'Read honest living reviews from past roommates with fair appeal support.'
     },
     {
       to: '/security',
       icon: <Lock size={18} />,
-      title: 'Privacy, Consent & Security',
-      desc: 'Manage data visibility, review security audit logs, export your lifestyle data, or erase your account.'
+      title: 'Privacy & Account',
+      desc: 'Control who sees your profile, download your data, or delete your account.'
     }
   ];
 
@@ -68,9 +68,8 @@ export function HomePage() {
               Find the right place. Find the right people. Live better together.
             </h1>
             <p className="page-desc">
-              Hearth &amp; Co pairs intelligent roommate lifestyle matching and graph-based group
-              compatibility with location-aware accommodation discovery and post-move-in shared
-              living management.
+              Find a home and roommates who match your daily routine—then manage rent, chores, and
+              reviews together in one place.
             </p>
           </div>
           <div className="row">
@@ -91,39 +90,39 @@ export function HomePage() {
 
       <section className="grid-4">
         <div className="card">
-          <div className="muted">Compatibility Factors</div>
+          <div className="muted">Lifestyle Match</div>
           <div className="mono" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
-            7 Weighted
+            7 Factors
           </div>
           <div className="muted" style={{ fontSize: 12 }}>
             Sleep, cleanliness, guests, noise, budget, privacy, food
           </div>
         </div>
         <div className="card">
-          <div className="muted">Group Matching</div>
+          <div className="muted">Group Check</div>
           <div className="mono" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
-            Graph Min-Edge
+            Every Pair
           </div>
           <div className="muted" style={{ fontSize: 12 }}>
-            Prevents hidden pairwise conflicts in 3–4+ groups
+            Spots clashes early in 3–4+ person homes
           </div>
         </div>
         <div className="card">
-          <div className="muted">Trust &amp; Moderation</div>
+          <div className="muted">Safe Chat</div>
           <div className="mono" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
-            Mutual Consent
+            Mutual Only
           </div>
           <div className="muted" style={{ fontSize: 12 }}>
-            Private chat locked until mutual acceptance
+            Private chat opens only when both accept
           </div>
         </div>
         <div className="card">
-          <div className="muted">Security Architecture</div>
+          <div className="muted">Account Safety</div>
           <div className="mono" style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>
-            Hardened API
+            Protected
           </div>
           <div className="muted" style={{ fontSize: 12 }}>
-            HttpOnly sessions, scrypt, CSRF, Zod, rate limiting
+            Encrypted passwords, verified profiles &amp; data control
           </div>
         </div>
       </section>

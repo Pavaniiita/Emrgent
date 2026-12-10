@@ -94,6 +94,7 @@ export function AssistantPage() {
   const [actionNotice, setActionNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showTrace, setShowTrace] = useState(false);
 
   const presets = [
     {
@@ -168,15 +169,15 @@ export function AssistantPage() {
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Agentic AI Accommodation Assistant</h1>
+          <h1 className="page-title">AI Accommodation Assistant</h1>
           <p className="page-desc">
-            Multi-turn tool-calling agent with persistent session memory, clarification prompts when
-            details are missing, explainable tool trace, and human-in-the-loop match actions.
+            Describe your city, budget, and lifestyle in plain words to get matched homes,
+            roommates, and estimated monthly costs.
           </p>
         </div>
         {sessionId && (
           <button type="button" className="btn btn-sm" onClick={resetSession}>
-            <RotateCcw size={14} /> New Agent Session
+            <RotateCcw size={14} /> Start Fresh
           </button>
         )}
       </div>
@@ -202,12 +203,7 @@ export function AssistantPage() {
           <div className="card-subtle stack" style={{ gap: 8, maxHeight: 220, overflowY: 'auto' }}>
             {turns.map((t, idx) => (
               <div key={idx} style={{ fontSize: 13.5 }}>
-                <strong>{t.role === 'user' ? 'You' : 'Hearth Agent'}:</strong> {t.text}
-                {t.engine && (
-                  <span className="badge mono" style={{ marginLeft: 8, fontSize: 11 }}>
-                    {t.engine}
-                  </span>
-                )}
+                <strong>{t.role === 'user' ? 'You' : 'Assistant'}:</strong> {t.text}
               </div>
             ))}
           </div>
@@ -230,16 +226,11 @@ export function AssistantPage() {
             <button type="submit" className="btn btn-primary" disabled={loading}>
               <Sparkles size={15} />{' '}
               {loading
-                ? 'Running agent tools...'
+                ? 'Finding matches...'
                 : result?.status === 'needs_clarification'
-                  ? 'Send Clarification'
-                  : 'Run Agentic Search'}
+                  ? 'Send Reply'
+                  : 'Find My Matches'}
             </button>
-            {sessionId && (
-              <span className="muted mono" style={{ fontSize: 11.5 }}>
-                Session: {sessionId.slice(0, 14)}…
-              </span>
-            )}
           </div>
         </form>
       </div>
@@ -251,7 +242,7 @@ export function AssistantPage() {
           {/* Clarifying Questions Card */}
           {result.status === 'needs_clarification' && (
             <div className="card stack" style={{ borderColor: 'var(--status-warn)' }}>
-              <strong>Agent Clarification Needed</strong>
+              <strong>Quick Question</strong>
               <p className="muted" style={{ margin: 0 }}>
                 {result.assistantSummary}
               </p>
@@ -266,8 +257,7 @@ export function AssistantPage() {
           {/* Extracted Constraints */}
           <div className="card stack">
             <div className="row-between">
-              <strong>Extracted Session Constraints</strong>
-              <span className="badge mono">{result.engine}</span>
+              <strong>What We Understood From Your Request</strong>
             </div>
             <div className="row">
               <span className="badge">City: {result.targetCity}</span>
@@ -392,47 +382,52 @@ export function AssistantPage() {
             </div>
           )}
 
-          {/* Agent Execution Trace Inspector */}
+          {/* Collapsible Technical Trace for reviewers/demos */}
           <div className="card stack">
             <div className="row-between">
               <strong>
-                <Terminal size={14} style={{ verticalAlign: 'middle' }} /> Agent Execution Trace (
-                {result.trace.length} tool steps)
+                <Terminal size={14} style={{ verticalAlign: 'middle' }} /> How AI Found These Matches
               </strong>
-              <span className="muted" style={{ fontSize: 12 }}>
-                Grounded tool calls &amp; observations
-              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowTrace((prev) => !prev)}
+              >
+                {showTrace ? 'Hide Steps' : `Show ${result.trace.length} AI Steps`}
+              </button>
             </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Step</th>
-                    <th>Tool Invoked</th>
-                    <th>Arguments</th>
-                    <th>Observation</th>
-                    <th>Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.trace.map((t) => (
-                    <tr key={t.step}>
-                      <td className="mono">{t.step}</td>
-                      <td>
-                        <span className="badge mono">{t.tool}</span>
-                      </td>
-                      <td className="mono" style={{ fontSize: 11.5, maxWidth: 260 }}>
-                        {JSON.stringify(t.input)}
-                      </td>
-                      <td style={{ fontSize: 12.5 }}>{t.observation}</td>
-                      <td className="mono" style={{ fontSize: 12 }}>
-                        {t.durationMs}ms
-                      </td>
+            {showTrace && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Step</th>
+                      <th>Tool</th>
+                      <th>Details</th>
+                      <th>Result</th>
+                      <th>Time</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {result.trace.map((t) => (
+                      <tr key={t.step}>
+                        <td className="mono">{t.step}</td>
+                        <td>
+                          <span className="badge mono">{t.tool}</span>
+                        </td>
+                        <td className="mono" style={{ fontSize: 11.5, maxWidth: 260 }}>
+                          {JSON.stringify(t.input)}
+                        </td>
+                        <td style={{ fontSize: 12.5 }}>{t.observation}</td>
+                        <td className="mono" style={{ fontSize: 12 }}>
+                          {t.durationMs}ms
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

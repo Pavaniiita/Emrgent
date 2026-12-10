@@ -80,8 +80,9 @@ export function AuthPage() {
         </div>
 
         <p className="muted" style={{ margin: 0 }}>
-          Sessions use signed HttpOnly cookies, per-user scrypt password hashing, and CSRF
-          verification.
+          {mode === 'login'
+            ? 'Sign in to view matches, chat with roommates, and manage your shared home.'
+            : 'Create an account to save your preferences and find compatible roommates.'}
         </p>
 
         {error && <div className="badge badge-alert" style={{ padding: '8px 10px' }}>{error}</div>}

@@ -75,10 +75,10 @@ export function GroupsPage() {
     <div className="stack" style={{ gap: 20 }}>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Multi-Person Group Compatibility (Graph Analysis)</h1>
+          <h1 className="page-title">Group Compatibility</h1>
           <p className="page-desc">
-            Evaluates every roommate pair as a weighted graph edge so one low-compatibility pair is
-            never hidden behind a high group average.
+            Checks every roommate pair in your group so a clash between two people is never hidden
+            by the group average.
           </p>
         </div>
       </div>
@@ -124,7 +124,7 @@ export function GroupsPage() {
         <div className="grid-2">
           <div className="card stack" style={{ alignItems: 'center' }}>
             <div className="row-between" style={{ width: '100%' }}>
-              <strong>Pairwise Compatibility Graph</strong>
+              <strong>Group Compatibility Map</strong>
               <span className={`badge ${healthBadgeClass}`}>{analysis.groupHealth}</span>
             </div>
             <GroupGraphSvg analysis={analysis} />
@@ -136,7 +136,7 @@ export function GroupsPage() {
                 </div>
               </div>
               <div>
-                <div className="muted">Lowest Pairwise Edge</div>
+                <div className="muted">Lowest Pair Score</div>
                 <div className="mono" style={{ fontSize: 18, fontWeight: 600 }}>
                   {analysis.minPairwiseCompatibility}%
                 </div>
@@ -145,14 +145,14 @@ export function GroupsPage() {
           </div>
 
           <div className="card stack">
-            <strong>Edge Diagnostics &amp; Conflict Prevention</strong>
+            <strong>Pair-by-Pair Check</strong>
             {analysis.conflictSummary.length > 0 ? (
               <div
                 className="card-subtle"
                 style={{ background: 'var(--status-alert-bg)', borderColor: '#dfd0ce' }}
               >
                 <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--status-alert)' }}>
-                  Pairwise Conflict Alerts Detected
+                  Possible Clashes Found
                 </div>
                 <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 13 }}>
                   {analysis.conflictSummary.map((c) => (
@@ -197,11 +197,10 @@ export function GroupsPage() {
       <div className="card stack">
         <div>
           <h2 style={{ fontSize: 16, margin: 0 }}>
-            Vacant-Spot Replacement &amp; Addition Recommendations
+            Suggested Roommates for an Open Spot
           </h2>
           <p className="muted" style={{ margin: 0 }}>
-            Candidates are scored against every existing member (60% minimum pairwise edge, 40%
-            average edge).
+            Matches new roommates who fit well with everyone already in your group.
           </p>
         </div>
 
@@ -218,7 +217,7 @@ export function GroupsPage() {
                 <span className="badge mono">Group Fit: {rec.compositeScore}%</span>
               </div>
               <div className="row" style={{ fontSize: 12.5 }}>
-                <span className="badge">Min edge: {rec.minEdgeWithGroup}%</span>
+                <span className="badge">Lowest pair: {rec.minEdgeWithGroup}%</span>
                 <span className="badge">New group avg: {rec.resultingGroupAverage}%</span>
               </div>
               <div className="row">
