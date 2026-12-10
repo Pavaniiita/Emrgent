@@ -1,0 +1,64 @@
+name: CI — Typecheck, Security Tests, Build & Docker Smoke Check
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify-and-build:
+    name: Typecheck, Test & Build (Node 24)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install server & client dependencies
+        run: npm run install:all
+
+      - name: Run TypeScript typechecks
+        run: npm run typecheck
+
+      - name: Run unit & security integration tests
+        run: npm test
+
+      - name: Build production client & server bundles
+        run: npm run build
+
+      - name: Production server health smoke test
+        run: |
+          export NODE_ENV=production
+          export PORT=4199
+          export SESSION_SECRET="ci-smoke-test-secret-0123456789abcdef0123456789abcdef"
+          export DB_PATH="./data/ci-smoke.db"
+          export CORS_ORIGIN="http://localhost:4199"
+          node server/dist/index.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:4199/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4199/api/health
+          curl -fsS http://127.0.0.1:4199/ | grep -q "Hearth"
+
+  docker-build:
+    name: Docker Image Build Check
+    runs-on: ubuntu-latest
+    needs: verify-and-build
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t coliving-platform:ci .

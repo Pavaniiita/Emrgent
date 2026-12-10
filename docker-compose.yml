@@ -1,0 +1,18 @@
+services:
+  coliving:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_PATH: /app/data/coliving.db
+      CORS_ORIGIN: http://localhost:4000
+      # Generate with: openssl rand -hex 32
+      SESSION_SECRET: ${SESSION_SECRET:-change-this-to-a-64-char-hex-secret-before-deploying}
+    volumes:
+      - coliving_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  coliving_data:
