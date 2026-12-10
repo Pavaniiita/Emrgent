@@ -27,7 +27,7 @@ const swapSchema = z.object({
   swapWith: z.string().min(1).max(80)
 });
 
-choresRouter.get('/', (_req, res) => {
+choresRouter.get('/', requireAuth, (_req, res) => {
   const db = getDb();
   const rows = db.prepare('SELECT * FROM household_chores ORDER BY id ASC').all() as Array<
     Record<string, unknown>

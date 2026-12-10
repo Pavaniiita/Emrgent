@@ -1,12 +1,15 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { canonicalizeEmail, normalizeName } from '../services/security';
 
 export function initializeSchema(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
+      canonical_email TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
       full_name TEXT NOT NULL,
+      normalized_name TEXT NOT NULL DEFAULT '',
       role TEXT NOT NULL DEFAULT 'resident',
       city TEXT NOT NULL DEFAULT 'Bengaluru',
       preferred_locality TEXT NOT NULL DEFAULT '',
@@ -17,6 +20,8 @@ export function initializeSchema(db: DatabaseSync): void {
       expected_move_date TEXT NOT NULL DEFAULT '2026-01-15',
       bio TEXT NOT NULL DEFAULT '',
       token_version INTEGER NOT NULL DEFAULT 1,
+      failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -268,5 +273,43 @@ export function initializeSchema(db: DatabaseSync): void {
       trace_json TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL
     );
+  `);
+
+  // Safe schema migration for existing SQLite databases
+  const cols = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has('canonical_email')) {
+    db.exec(`ALTER TABLE users ADD COLUMN canonical_email TEXT NOT NULL DEFAULT '';`);
+  }
+  if (!colNames.has('normalized_name')) {
+    db.exec(`ALTER TABLE users ADD COLUMN normalized_name TEXT NOT NULL DEFAULT '';`);
+  }
+  if (!colNames.has('failed_login_attempts')) {
+    db.exec(`ALTER TABLE users ADD COLUMN failed_login_attempts INTEGER NOT NULL DEFAULT 0;`);
+  }
+  if (!colNames.has('locked_until')) {
+    db.exec(`ALTER TABLE users ADD COLUMN locked_until TEXT NOT NULL DEFAULT '';`);
+  }
+
+  // Backfill canonical_email and normalized_name for existing rows
+  const rowsToBackfill = db
+    .prepare(
+      "SELECT id, email, full_name FROM users WHERE canonical_email = '' OR normalized_name = ''"
+    )
+    .all() as Array<{ id: string; email: string; full_name: string }>;
+  if (rowsToBackfill.length > 0) {
+    const upd = db.prepare(
+      'UPDATE users SET canonical_email = ?, normalized_name = ? WHERE id = ?'
+    );
+    for (const r of rowsToBackfill) {
+      upd.run(canonicalizeEmail(r.email), normalizeName(r.full_name), r.id);
+    }
+  }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_canonical_email
+      ON users (canonical_email) WHERE canonical_email != '';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_normalized_name
+      ON users (normalized_name) WHERE normalized_name != '';
   `);
 }

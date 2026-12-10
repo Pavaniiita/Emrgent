@@ -36,7 +36,7 @@ const createExpenseSchema = z.object({
   dueDate: z.string().min(4).max(20)
 });
 
-expensesRouter.get('/', (_req, res) => {
+expensesRouter.get('/', requireAuth, (_req, res) => {
   const db = getDb();
   const rows = db
     .prepare('SELECT * FROM shared_expenses ORDER BY created_at DESC')

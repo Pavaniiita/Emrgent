@@ -293,3 +293,86 @@ test('roommate matching delivers live persistent notifications and enforces RBAC
   });
   assert.equal(delMatch.status, 200);
 });
+
+test('authentication blocks duplicate names, email alias tricks, weak passwords, brute-force, and unauthenticated household data', async () => {
+  // 1. Weak password without special char is rejected
+  const weakRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+    body: JSON.stringify({
+      email: 'weak.user@example.com',
+      password: 'Password123',
+      fullName: 'Unique Person',
+      consentGiven: true
+    })
+  });
+  assert.equal(weakRes.status, 400);
+
+  // 2. Duplicate fullName with a different email is blocked (prevents impersonation / same-name duplicate)
+  const dupNameRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+    body: JSON.stringify({
+      email: 'impersonator@example.com',
+      password: 'StrongPass123!',
+      fullName: '  aarav   mehta ',
+      consentGiven: true
+    })
+  });
+  assert.equal(dupNameRes.status, 409);
+
+  // 3. Email alias (+tag) or case duplicate is blocked
+  const dupAliasRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+    body: JSON.stringify({
+      email: 'Aarav.Mehta+clone@example.com',
+      password: 'StrongPass123!',
+      fullName: 'Completely Different Name',
+      consentGiven: true
+    })
+  });
+  assert.equal(dupAliasRes.status, 409);
+
+  // 4. Unauthenticated access to household expenses, chores, and verified_only roommate profiles is blocked
+  const unauthExp = await fetch(`${baseUrl}/api/expenses`);
+  assert.equal(unauthExp.status, 401);
+
+  const unauthChores = await fetch(`${baseUrl}/api/chores`);
+  assert.equal(unauthChores.status, 401);
+
+  const unauthDiscover = await fetch(`${baseUrl}/api/roommates/discover`);
+  assert.equal(unauthDiscover.status, 200);
+  const discBody = (await unauthDiscover.json()) as { roommates: unknown[] };
+  assert.equal(discBody.roommates.length, 0);
+
+  // 5. Brute-force login lockout after 5 failed attempts on a test account
+  const lockReg = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+    body: JSON.stringify({
+      email: 'locktest@example.com',
+      password: 'StrongPass123!',
+      fullName: 'Lock Test User',
+      consentGiven: true
+    })
+  });
+  assert.equal(lockReg.status, 201);
+
+  for (let i = 0; i < 5; i++) {
+    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+      body: JSON.stringify({ email: 'locktest@example.com', password: 'WrongPassword1!' })
+    });
+    assert.equal(badLogin.status, 401);
+  }
+
+  // 6th attempt even with right password should be locked (429)
+  const lockedLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'coliving-client' },
+    body: JSON.stringify({ email: 'locktest@example.com', password: 'StrongPass123!' })
+  });
+  assert.equal(lockedLogin.status, 429);
+});

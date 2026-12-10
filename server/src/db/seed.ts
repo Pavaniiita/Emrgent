@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { hashPassword } from '../services/security';
+import { canonicalizeEmail, hashPassword, normalizeName } from '../services/security';
 
 export function seedDatabaseIfEmpty(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number };
@@ -271,10 +271,10 @@ export function seedDatabaseIfEmpty(db: DatabaseSync): void {
 
   const insertUser = db.prepare(`
     INSERT INTO users (
-      id, email, password_hash, full_name, role, city, preferred_locality,
+      id, email, canonical_email, password_hash, full_name, normalized_name, role, city, preferred_locality,
       occupation, institution_or_company, verified_identity, verification_badge,
       expected_move_date, bio, token_version, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
 
   const insertProfile = db.prepare(`
@@ -293,8 +293,10 @@ export function seedDatabaseIfEmpty(db: DatabaseSync): void {
     insertUser.run(
       u.id,
       u.email,
+      canonicalizeEmail(u.email),
       demoPassHash,
       u.full_name,
+      normalizeName(u.full_name),
       u.role,
       u.city,
       u.preferred_locality,

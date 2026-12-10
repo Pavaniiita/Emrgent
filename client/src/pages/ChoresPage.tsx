@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
@@ -25,13 +26,31 @@ export function ChoresPage() {
   const [message, setMessage] = useState('');
 
   const loadChores = useCallback(async () => {
+    if (!user) return;
     const res = await apiRequest<{ chores: ChoreItem[] }>('/api/chores');
     setChores(res.chores);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadChores();
   }, [loadChores]);
+
+  if (!user) {
+    return (
+      <div className="card stack">
+        <h1 className="page-title">Household Responsibility Management</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          Household chore schedules are private to signed-in residents. Please sign in to view or
+          rotate tasks.
+        </p>
+        <div>
+          <Link to="/auth" className="btn btn-primary">
+            Sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const toggleComplete = async (id: string) => {
     try {

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db/connection';
 import { requireAuth } from '../middleware/auth';
-import { recordAuditLog, sanitizeText } from '../services/security';
+import { normalizeName, recordAuditLog, sanitizeText } from '../services/security';
 
 export const profileRouter = Router();
 
@@ -79,7 +79,19 @@ profileRouter.put('/', requireAuth, (req, res, next) => {
 
     // Update user fields
     const userFields: Array<[string, unknown]> = [];
-    if (data.full_name !== undefined) userFields.push(['full_name', sanitizeText(data.full_name)]);
+    if (data.full_name !== undefined) {
+      const cleanName = sanitizeText(data.full_name).replace(/\s+/g, ' ');
+      const normName = normalizeName(cleanName);
+      const conflict = db
+        .prepare('SELECT id FROM users WHERE normalized_name = ? AND id != ?')
+        .get(normName, userId);
+      if (conflict) {
+        res.status(409).json({ error: 'Another account already uses this name.' });
+        return;
+      }
+      userFields.push(['full_name', cleanName]);
+      userFields.push(['normalized_name', normName]);
+    }
     if (data.city !== undefined) userFields.push(['city', sanitizeText(data.city)]);
     if (data.preferred_locality !== undefined)
       userFields.push(['preferred_locality', sanitizeText(data.preferred_locality)]);

@@ -128,7 +128,8 @@ export function AuthPage() {
 
           <div className="field">
             <label htmlFor="password">
-              Password {mode === 'register' && '(min 8 chars, 1 uppercase, 1 number)'}
+              Password{' '}
+              {mode === 'register' && '(min 8 chars, upper, lower, number & special char)'}
             </label>
             <input
               id="password"

@@ -5,7 +5,9 @@ import { getConfig } from '../config/env';
 import { getDb } from '../db/connection';
 import { requireAuth, SESSION_COOKIE_NAME } from '../middleware/auth';
 import {
+  canonicalizeEmail,
   hashPassword,
+  normalizeName,
   recordAuditLog,
   sanitizeText,
   signSessionToken,
@@ -14,14 +16,21 @@ import {
 
 export const authRouter = Router();
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MINUTES = 15;
+
+const strongPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128)
+  .regex(/[A-Z]/, 'Password must include an uppercase letter')
+  .regex(/[a-z]/, 'Password must include a lowercase letter')
+  .regex(/[0-9]/, 'Password must include a number')
+  .regex(/[^A-Za-z0-9]/, 'Password must include a special character (e.g. !@#$%)');
+
 const registerSchema = z.object({
   email: z.string().email().max(150),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .max(128)
-    .regex(/[A-Z]/, 'Password must include an uppercase letter')
-    .regex(/[0-9]/, 'Password must include a number'),
+  password: strongPasswordSchema,
   fullName: z.string().min(2).max(80),
   city: z.string().min(2).max(60).default('Bengaluru'),
   preferredLocality: z.string().max(80).default(''),
@@ -38,19 +47,14 @@ const loginSchema = z.object({
 
 const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z
-    .string()
-    .min(8)
-    .max(128)
-    .regex(/[A-Z]/, 'Password must include an uppercase letter')
-    .regex(/[0-9]/, 'Password must include a number')
+  newPassword: strongPasswordSchema
 });
 
 function setSessionCookie(res: import('express').Response, token: string) {
   const config = getConfig();
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure: config.cookieSecure,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/'
@@ -62,10 +66,27 @@ authRouter.post('/register', (req, res, next) => {
     const data = registerSchema.parse(req.body);
     const db = getDb();
     const email = data.email.trim().toLowerCase();
+    const canonEmail = canonicalizeEmail(email);
+    const cleanName = sanitizeText(data.fullName).replace(/\s+/g, ' ');
+    const normName = normalizeName(cleanName);
 
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
-    if (existing) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+    const existingEmail = db
+      .prepare('SELECT id FROM users WHERE LOWER(email) = ? OR canonical_email = ?')
+      .get(email, canonEmail);
+    if (existingEmail) {
+      res.status(409).json({
+        error: 'An account with this email (or email alias) already exists.'
+      });
+      return;
+    }
+
+    const existingName = db
+      .prepare('SELECT id FROM users WHERE normalized_name = ?')
+      .get(normName);
+    if (existingName) {
+      res.status(409).json({
+        error: 'An account with this name already exists. Duplicate names are blocked to prevent impersonation.'
+      });
       return;
     }
 
@@ -75,15 +96,17 @@ authRouter.post('/register', (req, res, next) => {
 
     db.prepare(
       `INSERT INTO users (
-        id, email, password_hash, full_name, role, city, preferred_locality,
+        id, email, canonical_email, password_hash, full_name, normalized_name, role, city, preferred_locality,
         occupation, verified_identity, verification_badge, expected_move_date,
-        bio, token_version, created_at
-      ) VALUES (?, ?, ?, ?, 'resident', ?, ?, ?, 0, 'Email Verified', '2026-02-01', '', 1, ?)`
+        bio, token_version, failed_login_attempts, locked_until, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'resident', ?, ?, ?, 0, 'Email Verified', '2026-02-01', '', 1, 0, '', ?)`
     ).run(
       userId,
       email,
+      canonEmail,
       passwordHash,
-      sanitizeText(data.fullName),
+      cleanName,
+      normName,
       sanitizeText(data.city),
       sanitizeText(data.preferredLocality),
       sanitizeText(data.occupation),
@@ -103,7 +126,7 @@ authRouter.post('/register', (req, res, next) => {
     recordAuditLog(db, {
       userId,
       action: 'AUTH_REGISTER',
-      detail: 'User registered with explicit lifestyle data consent',
+      detail: 'User registered with unique canonical email & name verification',
       ipAddress: req.ip
     });
 
@@ -111,7 +134,7 @@ authRouter.post('/register', (req, res, next) => {
       user: {
         id: userId,
         email,
-        fullName: sanitizeText(data.fullName),
+        fullName: cleanName,
         role: 'resident',
         city: sanitizeText(data.city)
       }
@@ -126,12 +149,16 @@ authRouter.post('/login', (req, res, next) => {
     const data = loginSchema.parse(req.body);
     const db = getDb();
     const email = data.email.trim().toLowerCase();
+    const canonEmail = canonicalizeEmail(email);
 
     const user = db
       .prepare(
-        'SELECT id, email, password_hash, full_name, role, city, token_version FROM users WHERE email = ?'
+        `SELECT id, email, password_hash, full_name, role, city, token_version,
+                failed_login_attempts, locked_until
+         FROM users
+         WHERE LOWER(email) = ? OR canonical_email = ?`
       )
-      .get(email) as
+      .get(email, canonEmail) as
       | {
           id: string;
           email: string;
@@ -140,10 +167,42 @@ authRouter.post('/login', (req, res, next) => {
           role: string;
           city: string;
           token_version: number;
+          failed_login_attempts: number;
+          locked_until: string;
         }
       | undefined;
 
+    if (user && user.locked_until) {
+      const lockExpiry = Date.parse(user.locked_until);
+      if (Number.isFinite(lockExpiry) && lockExpiry > Date.now()) {
+        res.status(429).json({
+          error: `Account temporarily locked due to repeated failed attempts. Try again after ${LOCKOUT_MINUTES} minutes.`
+        });
+        return;
+      }
+    }
+
     if (!user || !verifyPassword(data.password, user.password_hash)) {
+      if (user) {
+        const nextAttempts = (user.failed_login_attempts || 0) + 1;
+        const lockedUntil =
+          nextAttempts >= MAX_FAILED_ATTEMPTS
+            ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString()
+            : '';
+        db.prepare(
+          'UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?'
+        ).run(nextAttempts, lockedUntil, user.id);
+
+        if (lockedUntil) {
+          recordAuditLog(db, {
+            userId: user.id,
+            action: 'AUTH_ACCOUNT_LOCKED',
+            detail: `Locked for ${LOCKOUT_MINUTES}m after ${nextAttempts} failed login attempts`,
+            ipAddress: req.ip
+          });
+        }
+      }
+
       recordAuditLog(db, {
         userId: user?.id || null,
         action: 'AUTH_LOGIN_FAILED',
@@ -152,6 +211,13 @@ authRouter.post('/login', (req, res, next) => {
       });
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
+    }
+
+    if (user.failed_login_attempts > 0 || user.locked_until) {
+      db.prepare('UPDATE users SET failed_login_attempts = 0, locked_until = ? WHERE id = ?').run(
+        '',
+        user.id
+      );
     }
 
     const token = signSessionToken(user, getConfig().sessionSecret);
@@ -207,6 +273,10 @@ authRouter.get('/me', requireAuth, (req, res) => {
 authRouter.post('/change-password', requireAuth, (req, res, next) => {
   try {
     const data = passwordChangeSchema.parse(req.body);
+    if (data.currentPassword === data.newPassword) {
+      res.status(400).json({ error: 'New password must be different from your current password.' });
+      return;
+    }
     const db = getDb();
     const row = db
       .prepare('SELECT id, email, role, password_hash, token_version FROM users WHERE id = ?')

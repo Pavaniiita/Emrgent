@@ -114,6 +114,9 @@ roommatesRouter.get('/discover', attachOptionalUser, (req, res) => {
   const candidates = rows
     .filter((r) => !blockedIds.has(String(r.id)))
     .filter((r) => {
+      if (r.profile_visibility === 'verified_only' && !req.user) {
+        return false;
+      }
       if (r.profile_visibility === 'matches_only') {
         const m = matchMap.get(String(r.id));
         if (!m || m.status !== 'accepted') return false;

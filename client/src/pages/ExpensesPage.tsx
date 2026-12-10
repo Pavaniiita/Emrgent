@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, CheckCircle2, RotateCcw, CalendarClock, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
@@ -50,13 +51,31 @@ export function ExpensesPage() {
   const [message, setMessage] = useState('');
 
   const loadExpenses = useCallback(async () => {
+    if (!user) return;
     const res = await apiRequest<ExpensesResponse>('/api/expenses');
     setData(res);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadExpenses();
   }, [loadExpenses]);
+
+  if (!user) {
+    return (
+      <div className="card stack">
+        <h1 className="page-title">Shared Expense Management</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          Household financial records and balances are protected. Please sign in to view or manage
+          shared expenses.
+        </p>
+        <div>
+          <Link to="/auth" className="btn btn-primary">
+            Sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();

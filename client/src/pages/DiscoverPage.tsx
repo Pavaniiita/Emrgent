@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ShieldCheck, MessageSquare, Send, Ban } from 'lucide-react';
 import { CompatibilityPanel } from '../components/CompatibilityPanel';
 import { triggerNotificationRefresh } from '../components/Layout';
@@ -58,7 +59,7 @@ export function DiscoverPage() {
     ]);
     setRoommates(rmRes.roommates);
     setRequirements(reqRes.requirements);
-  }, [city, maxBudget, chronotype]);
+  }, [city, maxBudget, chronotype, user]);
 
   useEffect(() => {
     void loadData();
@@ -219,6 +220,21 @@ export function DiscoverPage() {
           </select>
         </div>
       </div>
+
+      {roommates.length === 0 && !user && (
+        <div className="card stack">
+          <strong>Verified Resident Profiles Are Protected</strong>
+          <p className="muted" style={{ margin: 0 }}>
+            Most residents restrict their lifestyle profiles to verified members. Please sign in to
+            discover compatible roommates and calculate your personal compatibility scores.
+          </p>
+          <div>
+            <Link to="/auth" className="btn btn-primary btn-sm">
+              Sign in / Register
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="grid-2">
         {roommates.map((rm) => {

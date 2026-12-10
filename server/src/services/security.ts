@@ -98,6 +98,30 @@ export function sanitizeText(input: string): string {
     .trim();
 }
 
+export function normalizeName(name: string): string {
+  return sanitizeText(name).replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function canonicalizeEmail(email: string): string {
+  const cleaned = email.trim().toLowerCase();
+  const atIdx = cleaned.lastIndexOf('@');
+  if (atIdx <= 0) return cleaned;
+  let local = cleaned.slice(0, atIdx);
+  let domain = cleaned.slice(atIdx + 1);
+
+  const plusIdx = local.indexOf('+');
+  if (plusIdx !== -1) {
+    local = local.slice(0, plusIdx);
+  }
+  if (domain === 'googlemail.com') {
+    domain = 'gmail.com';
+  }
+  if (domain === 'gmail.com') {
+    local = local.replace(/\./g, '');
+  }
+  return `${local}@${domain}`;
+}
+
 export function recordAuditLog(
   db: DatabaseSync,
   params: {
