@@ -17,10 +17,14 @@ export async function apiRequest<T>(
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const msg =
+    const detailMsg =
+      Array.isArray(payload?.details) && payload.details.length > 0
+        ? payload.details.map((d: { message?: string }) => d.message).filter(Boolean).join('; ')
+        : '';
+    const baseMsg =
       (payload && (payload.error || payload.message)) ||
       `Request failed with status ${response.status}`;
-    throw new Error(msg);
+    throw new Error(detailMsg ? `${baseMsg}: ${detailMsg}` : baseMsg);
   }
   return payload as T;
 }

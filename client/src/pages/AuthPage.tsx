@@ -52,15 +52,30 @@ export function AuthPage() {
           <h1 className="page-title" style={{ margin: 0 }}>
             {mode === 'login' ? 'Sign in to Hearth & Co' : 'Create a Verified Account'}
           </h1>
+        </div>
+
+        <div className="row" style={{ gap: 8 }}>
           <button
             type="button"
-            className="btn btn-sm"
+            className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : ''}`}
             onClick={() => {
-              setMode(mode === 'login' ? 'register' : 'login');
+              setMode('login');
               setError('');
             }}
           >
-            {mode === 'login' ? 'Need an account?' : 'Have an account?'}
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : ''}`}
+            onClick={() => {
+              setMode('register');
+              setEmail('');
+              setPassword('');
+              setError('');
+            }}
+          >
+            Register New Account
           </button>
         </div>
 
