@@ -46,19 +46,21 @@ export function createApp() {
   );
 
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        if (config.corsOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error('Origin not allowed by CORS'));
-      },
-      credentials: true
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      if (!origin) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+      const host = req.headers['x-forwarded-host'] || req.headers.host;
+      const sameHostOrigins = host
+        ? [`http://${host}`, `https://${host}`]
+        : [];
+      if (config.corsOrigins.includes(origin) || sameHostOrigins.includes(origin)) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+      callback(new Error('Origin not allowed by CORS'));
     })
   );
 

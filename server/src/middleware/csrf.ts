@@ -18,8 +18,9 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
   const config = getConfig();
   const origin = req.headers.origin;
   if (origin && !config.corsOrigins.includes(origin)) {
-    // Also allow same-host origin in single-server deployment
-    const host = req.headers.host;
+    // Also allow same-host origin in single-server deployment (including reverse proxies)
+    const rawHost = req.headers['x-forwarded-host'] || req.headers.host;
+    const host = Array.isArray(rawHost) ? rawHost[0] : rawHost;
     const expectedSameHost = host ? [`http://${host}`, `https://${host}`] : [];
     if (!expectedSameHost.includes(origin)) {
       res.status(403).json({ error: 'Blocked by CSRF origin policy.' });
