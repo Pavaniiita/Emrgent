@@ -4,7 +4,7 @@
   "private": true,
   "description": "AI-Powered Smart Co-Living and Roommate Matching Platform",
   "scripts": {
-    "install:all": "npm install --prefix server && npm install --prefix client",
+    "install:all": "npm install --include=dev --prefix server && npm install --include=dev --prefix client",
     "dev": "node scripts/dev.mjs",
     "build": "npm run build --prefix client && npm run build --prefix server",
     "start": "node server/dist/index.js",
