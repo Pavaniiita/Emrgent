@@ -124,3 +124,9 @@ expensesRouter.patch('/:id/settle', requireAuth, (req, res) => {
   db.prepare('UPDATE shared_expenses SET settled = ? WHERE id = ?').run(nextSettled, row.id);
   res.json({ id: row.id, settled: Boolean(nextSettled) });
 });
+
+expensesRouter.post('/settle-all', requireAuth, (_req, res) => {
+  const db = getDb();
+  const result = db.prepare('UPDATE shared_expenses SET settled = 1 WHERE settled = 0').run();
+  res.json({ ok: true, settledCount: Number(result.changes) });
+});
